@@ -51,9 +51,39 @@ export function parseLine(raw) {
     main: words(main), prefer, size };
 }
 
+// A part after a comma that is a hint for the item before it, not a new item:
+// "1 kg", "500 g", "2 st", "1 kartong", "ca 1 kg"
+const HINT_RE = /^(?:ca\.?\s*)?\d+(?:[.,]\d+)?\s*[\p{L}%]*\.?$/u;
+
+// "Kyckling, räkor, kebab, ..." on one line -> one item each.
+// Splits on commas and semicolons (not inside parentheses) and keeps
+// size hints with their item ("Nötter, 1 kg" stays one item).
+export function splitItems(line) {
+  const parts = [];
+  if (line.trim().startsWith('#')) return [line];
+  const chars = [...line];
+  let depth = 0, cur = '';
+  chars.forEach((ch, i) => {
+    if (ch === '(') depth++;
+    else if (ch === ')') depth = Math.max(0, depth - 1);
+    const decimal = ch === ',' && /\d/.test(chars[i - 1] ?? '') && /\d/.test(chars[i + 1] ?? '');   // "1,5%"
+    if ((ch === ',' || ch === ';') && depth === 0 && !decimal) { parts.push(cur); cur = ''; }
+    else cur += ch;
+  });
+  parts.push(cur);
+  const out = [];
+  for (let p of parts) {
+    p = p.trim().replace(/\.$/, '').trim();
+    if (!p) continue;
+    if (out.length && HINT_RE.test(p)) out[out.length - 1] += `, ${p}`;
+    else out.push(p);
+  }
+  return out;
+}
+
 export function parseList(text) {
   return text.split('\n')
-    .map((l, line) => ({ l: l.trim(), line }))
+    .flatMap((l, line) => splitItems(l).map((part) => ({ l: part, line })))
     .filter(({ l }) => l && !l.startsWith('#'))
     .map(({ l, line }) => ({ ...parseLine(l), line, raw: l }))
     .filter((it) => it.main.length || it.prefer.length);
