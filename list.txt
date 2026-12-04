@@ -1,0 +1,4 @@
+# One item per line. Optional amount first: "2x". Lines starting with # are ignored.
+2x mellanmjölk 1,5%
+smör
+bananer

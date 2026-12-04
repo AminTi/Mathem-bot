@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mathem bot</title>
+<style>
+  :root { color-scheme: light dark; --bg: #fbf7f0; --card: #fff; --ink: #1d1d1f; --muted: #6b6b70; --line: #e7e1d6;
+    --green: #1a7f37; --green-bg: #e9f6ec; --red: #c62828; --red-bg: #fdecec; --amber: #a15c00; --amber-bg: #fff4e0;
+    --blue: #2563eb; --blue-bg: #eef3ff; --pink: #e84393; --radius: 16px; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #121214; --card: #1c1c1f; --ink: #f2f2f3; --muted: #9a9aa2; --line: #2c2c31;
+    --green-bg: #12291a; --red-bg: #2e1414; --amber-bg: #2d2210; --blue-bg: #141c30; } }
+  * { box-sizing: border-box; }
+  body { font: 16px/1.45 -apple-system, system-ui, sans-serif; background: var(--bg); color: var(--ink); max-width: 560px; margin: 0 auto; padding: 0 14px 120px; }
+  h1 { font-size: 26px; letter-spacing: -.02em; margin: 22px 0 2px; }
+  h1::before { content: "🛒 "; }
+  .hint { color: var(--muted); font-size: 14px; margin: 0 0 18px; }
+  .hint code { background: var(--line); padding: 1px 5px; border-radius: 6px; font-size: 13px; }
+  textarea, input { width: 100%; font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; outline: none; transition: border-color .2s, box-shadow .2s; }
+  textarea:focus, input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px #2563eb22; }
+  textarea { min-height: 190px; font: 15px/1.6 ui-monospace, SFMono-Regular, monospace; resize: vertical; }
+  input { margin-bottom: 8px; }
+  .btn { width: 100%; margin-top: 10px; padding: 15px; font-size: 17px; font-weight: 700; border: 0; border-radius: 14px; color: #fff; background: var(--blue); box-shadow: 0 4px 14px #2563eb33; cursor: pointer; transition: transform .1s, opacity .2s; }
+  .btn:active { transform: scale(.98); }
+  .btn.fill { background: var(--green); box-shadow: 0 4px 14px #1a7f3733; }
+  .btn.ai { background: linear-gradient(135deg, #ff6fb1, var(--pink)); box-shadow: 0 4px 14px #e8439333; margin: 0; }
+  #listbox, #aibox { margin-top: 12px; }
+  .btn:disabled { opacity: .45; box-shadow: none; }
+  #aibox { margin: -4px 0 14px; padding: 14px; border-radius: var(--radius); background: var(--card); border: 1px solid #e8439355; }
+  #aibox .periods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  #aibox .periods button { padding: 14px 4px; font: inherit; font-weight: 700; border-radius: 12px; border: 1.5px solid var(--pink); background: transparent; color: var(--pink); cursor: pointer; }
+  #summary { margin: 26px 0 10px; font-size: 20px; font-weight: 800; letter-spacing: -.01em; }
+  #summary small { display: block; font-weight: 500; font-size: 14px; color: var(--muted); margin-top: 2px; }
+  #items { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  #items li { display: grid; grid-template-columns: 28px 1fr auto; align-items: start; gap: 10px; padding: 12px 14px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); box-shadow: 0 1px 2px #0000000a; transition: background .3s, border-color .3s; }
+  .icon { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 800; background: var(--line); color: var(--muted); }
+  .what { font-weight: 700; }
+  .product { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  #items li { padding: 9px 12px; gap: 8px; grid-template-columns: 22px 1fr auto; border-radius: 12px; }
+  #items { gap: 6px; }
+  .icon { width: 20px; height: 20px; font-size: 11px; }
+  .what { font-size: 15px; }
+  .count { font-size: 14px; }
+  li.fold { cursor: pointer; }
+  li.fold .product, li.fold .note { display: none; }
+  li.fold.open .product { display: block; } li.fold.open .note { display: inline-block; }
+  li.fold .what::after { content: " ▾"; font-size: 11px; color: var(--muted); }
+  li.fold.open .what::after { content: " ▴"; }
+  .note { font-size: 12px; margin-top: 4px; display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--blue-bg); color: var(--blue); }
+  .count { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 15px; }
+  li.working { border-color: var(--blue); } li.working .icon { animation: pulse 1s ease-in-out infinite; background: var(--blue-bg); color: var(--blue); }
+  li.found { border-color: #2563eb44; } li.found .icon { background: var(--blue-bg); color: var(--blue); }
+  li.added, li.had { background: var(--green-bg); border-color: #1a7f3755; } li.added .icon, li.had .icon { background: var(--green); color: #fff; } li.added .count { color: var(--green); }
+  li.partial, li.ask { background: var(--amber-bg); border-color: #a15c0055; } li.ask .icon, li.partial .icon { background: var(--amber); color: #fff; } li.partial .count { color: var(--amber); }
+  li.missing { background: var(--red-bg); border-color: #c6282855; } li.missing .icon { background: var(--red); color: #fff; } li.missing .count { color: var(--red); }
+  li.skipped { opacity: .5; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip { font: inherit; font-size: 13px; padding: 7px 11px; border-radius: 999px; border: 1px solid var(--amber); background: var(--card); color: inherit; text-align: left; cursor: pointer; }
+  .chip.skip { border-color: var(--line); color: var(--muted); }
+  @keyframes pulse { 50% { opacity: .4; } }
+  #msg { margin-top: 14px; font-size: 15px; color: var(--muted); } #msg.err { color: var(--red); font-weight: 700; }
+  /* Login + Fill cart stays reachable at the bottom of the screen */
+  #login { position: sticky; bottom: 0; margin: 18px -14px 0; padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); box-shadow: 0 -8px 20px #0000000d; }
+  #retry[hidden], #gomathem[hidden] { display: none !important; }
+  #logindlg input { margin-bottom: 8px; }
+  dialog { width: min(92vw, 420px); border: 0; border-radius: 20px; padding: 22px; background: var(--card); color: var(--ink); box-shadow: 0 20px 60px #0005; }
+  dialog::backdrop { background: #0007; backdrop-filter: blur(3px); }
+  dialog h2 { margin: 0 0 4px; font-size: 20px; }
+  .stop { float: right; margin-top: -34px; font: inherit; font-size: 13px; font-weight: 700; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--red); background: var(--red-bg); color: var(--red); cursor: pointer; }
+  .cancel { width: 100%; margin-top: 8px; padding: 12px; font: inherit; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
+  details { margin-top: 18px; font-size: 13px; color: var(--muted); } pre { white-space: pre-wrap; background: var(--card); border: 1px solid var(--line); padding: 10px; border-radius: 12px; }
+</style>
+</head>
+<body>
+  <h1>Mathem bot</h1>
+  <p class="hint">Paste your list (any format: <code>Yoghurt × 2</code>, <code>Nötter, 1 kg</code>, <code>Pasta (Barilla)</code>). Picks the cheapest. Fills your cart only, never pays.</p>
+  <button class="btn ai" id="aibtn">✨ AI: make my list</button>
+  <div id="aibox" hidden>
+    <input id="ainote" placeholder="Who is it for? e.g. 2 adults, 1 kid, no pork">
+    <div class="periods"><button data-p="week">1 week</button><button data-p="2weeks">2 weeks</button><button data-p="month">1 month</button></div>
+  </div>
+  <button class="btn" id="mylist">📝 My List</button>
+  <div id="listbox" hidden>
+  <textarea id="list" placeholder="Kyckling&#10;Yoghurt × 2&#10;Nötter, 1 kg"></textarea>
+  <button class="btn" id="check">Check prices</button>
+  </div>
+
+  <div id="summary"></div>
+  <button id="stop" class="stop" hidden>Stop</button>
+  <ul id="items"></ul>
+  <div id="msg"></div>
+
+  <div id="login" hidden><button class="btn fill" id="fillbtn">🛒 Cart</button><button class="btn" id="retry" hidden style="background:var(--amber)">Fix failed items</button><a class="btn" id="gomathem" href="https://www.mathem.se/se/cart/" target="_blank" rel="noopener" hidden style="display:block;text-align:center;text-decoration:none;background:#7b2cbf;box-shadow:0 4px 14px #7b2cbf44">Open Mathem cart →</a></div>
+  <dialog id="logindlg">
+    <h2>Log in to Mathem</h2>
+    <p class="hint">Only used to fill your cart. Password is not saved.</p>
+    <input id="email" type="email" placeholder="Mathem email" autocomplete="username">
+    <input id="pw" type="password" placeholder="Mathem password" autocomplete="current-password">
+    <button type="button" class="btn fill" id="run">Log in and fill cart</button>
+    <button type="button" class="cancel" id="cancel">Cancel</button>
+  </dialog>
+  <details id="logbox" hidden><summary>Details</summary><pre id="log"></pre></details>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  $('list').value = localStorage.getItem('list') ?? '';
+  $('list').addEventListener('input', () => { localStorage.setItem('list', $('list').value); });
+  $('email').value = localStorage.getItem('email') ?? '';
+
+  const OPEN = new Set();
+  let mode = 'check', items = [], results = [], plan = [];
+  const ICON = { pending: '○', working: '◌', found: '•', ask: '?', added: '✓', had: '✓', partial: '!', missing: '✗', skipped: '–' };
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const short = (p) => (p ?? '').split(' — ')[0];
+
+  // Rewrites the list box in clean form: "2x Yoghurt"
+  function rewriteList() {
+    const lines = plan.filter((p) => p.status !== 'skipped').map((p) => `${p.qty > 1 ? p.qty + 'x ' : ''}${p.name}`);
+    $('list').value = lines.join('\n'); localStorage.setItem('list', $('list').value);
+  }
+
+  function choose(i, s) {
+    plan[i] = { ...plan[i], status: 'found', pick: s.name, pickDetail: s.detail, name: s.name, product: `${s.name} (${s.detail}) ${s.price} kr — your pick` };
+    rewriteList(); render();
+  }
+  function skip(i) { plan[i] = { ...plan[i], status: 'skipped' }; rewriteList(); render(); }
+
+  function render() {
+    const ul = $('items'); ul.replaceChildren();
+    const rows = mode === 'check' ? plan : items.map((it, i) => ({ name: it.query, qty: it.qty, ...(results[i] ?? { status: 'pending' }) }));
+    // Items that need your pick (orange/red) always go to the end; keep their original index i
+    const later = (r) => (r.status === 'ask' || r.status === 'missing') ? 1 : 0;
+    rows.map((r, i) => [r, i]).sort((a, b) => later(a[0]) - later(b[0])).forEach(([r, i]) => {
+      const status = r.status ?? 'pending';
+      if (status === 'pending') return; // show items one by one, as the bot reaches them
+      const li = el('li', status);
+      // Product details are folded away; tap the row to open them (only when there are details)
+      const foldable = (r.product || r.note) && !['ask', 'missing', 'partial'].includes(status);
+      if (foldable) {
+        li.classList.add('fold'); if (OPEN.has(i)) li.classList.add('open');
+        li.onclick = () => { OPEN.has(i) ? OPEN.delete(i) : OPEN.add(i); li.classList.toggle('open'); };
+      }
+      li.append(el('span', 'icon', ICON[status] ?? '○'));
+      const mid = el('div');
+      mid.append(el('div', 'what', r.name ?? r.query ?? ''));
+      if (r.product) mid.append(el('div', 'product', short(r.product)));
+      if (r.note) mid.append(el('div', 'note', r.note));
+      if ((status === 'ask' || status === 'missing' || status === 'partial') && r.detail) mid.append(el('div', 'product', r.detail));
+      if (mode === 'check' && (status === 'ask' || status === 'missing')) {
+        const chips = el('div', 'chips');
+        for (const s of r.suggestions ?? []) { const b = el('button', 'chip', `${s.name} · ${s.detail} · ${s.price} kr`); b.onclick = () => choose(i, s); chips.append(b); }
+        const sk = el('button', 'chip skip', 'Skip'); sk.onclick = () => skip(i); chips.append(sk);
+        mid.append(chips);
+      }
+      li.append(mid);
+      const count = status === 'added' ? `+${r.added}` : status === 'had' ? `${r.have} in cart` : status === 'partial' ? `${r.added}/${r.qty - r.have}`
+        : status === 'missing' && mode === 'fill' ? `0/${r.qty}` : status === 'skipped' ? 'skip' : `${r.qty ?? 1}x`;
+      li.append(el('span', 'count', count));
+      ul.append(li);
+    });
+
+    $('summary').replaceChildren();
+    if (!rows.length) return;
+    if (mode === 'check') {
+      const done = plan.filter((p) => p.status && p.status !== 'working' && p.status !== 'pending').length;
+      const ready = plan.filter((p) => p.status === 'found').length;
+      const open = plan.filter((p) => p.status === 'ask' || p.status === 'missing').length;
+      $('summary').append(document.createTextNode(done < plan.length ? `Checking… ${done}/${plan.length}` : `${ready} ready to add`),
+        el('small', null, done < plan.length ? 'Nothing is added yet.' : open ? `${open} need your pick (orange) — tap a suggestion or Skip` : 'All clear. Tap Cart to add them.'));
+      $('login').hidden = !(done === plan.length && ready > 0);
+    } else {
+      const done = results.filter((r) => r && r.status !== 'working');
+      const ok = done.filter((r) => r.status === 'added' || r.status === 'had').length;
+      const units = done.reduce((n, r) => n + (r.added || 0), 0);
+      $('summary').append(document.createTextNode(`${ok} of ${items.length} items in cart`),
+        el('small', null, `${units} product${units === 1 ? '' : 's'} added this time` + (done.length < items.length ? ` · working… ${done.length}/${items.length}` : '')));
+    }
+  }
+
+  let ctrl = null;
+  $('stop').onclick = () => { ctrl?.abort(); };
+  async function stream(url, body, onEvent) {
+    ctrl = new AbortController(); $('stop').hidden = false;
+    try { return await streamInner(url, body, onEvent); }
+    catch (e) {
+      if (e.name === 'AbortError') throw new Error(mode === 'fill' ? 'Stopped. Items already added stay in your cart.' : 'Stopped.');
+      throw e;
+    } finally { $('stop').hidden = true; ctrl = null; }
+  }
+  async function streamInner(url, body, onEvent) {
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
+    if (!res.ok) throw new Error(await res.text());
+    const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = '';
+    for (;;) {
+      const { done, value } = await reader.read(); if (done) break;
+      buf += dec.decode(value, { stream: true }); let nl;
+      while ((nl = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, nl); buf = buf.slice(nl + 1); if (line.trim()) onEvent(JSON.parse(line)); }
+    }
+  }
+  function common(ev) {
+    if (ev.type === 'line') { $('log').textContent += ev.text; $('logbox').hidden = !$('log').textContent.trim(); if (/⚠|Cart check|login|Logging in|AI /i.test(ev.text)) $('msg').textContent = ev.text.trim(); }
+    else if (ev.type === 'error') { $('msg').className = 'err'; $('msg').textContent = '✗ ' + ev.text; }
+  }
+
+  $('ainote').value = localStorage.getItem('ainote') ?? '';
+  $('aibtn').onclick = () => { $('aibox').hidden = !$('aibox').hidden; $('listbox').hidden = true; };
+  $('mylist').onclick = () => { $('listbox').hidden = !$('listbox').hidden; $('aibox').hidden = true; if (!$('listbox').hidden) $('list').focus(); };
+  document.querySelectorAll('#aibox .periods button').forEach((b) => b.onclick = async () => {
+    localStorage.setItem('ainote', $('ainote').value);
+    $('aibtn').disabled = true; $('aibtn').textContent = '✨ Writing your list… (about 20 s)';
+    $('msg').className = ''; $('msg').textContent = '';
+    try {
+      const r = await (await fetch('/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ period: b.dataset.p, note: $('ainote').value, previous: $('list').value }) })).json();
+      if (r.error) throw new Error(r.error);
+      $('list').value = r.list.join('\n'); localStorage.setItem('list', $('list').value); $('listbox').hidden = false;
+      $('aibox').hidden = true; $('msg').textContent = `✨ ${r.list.length} items. Edit if you like, then tap "Check prices".`;
+    } catch (e) { $('msg').className = 'err'; $('msg').textContent = '✗ ' + e.message; }
+    $('aibtn').disabled = false; $('aibtn').textContent = '✨ AI: make my list';
+  });
+
+  $('check').onclick = async () => {
+    OPEN.clear(); $('fillbtn').hidden = false; $('gomathem').hidden = true; $('retry').hidden = true;
+    mode = 'check'; plan = []; $('login').hidden = true; $('check').disabled = true;
+    setTimeout(() => $('summary').scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+    $('msg').className = ''; $('msg').textContent = 'Reading your list… (about 3 seconds per item)'; $('log').textContent = ''; $('logbox').hidden = true;
+    try {
+      await stream('/preview', { list: $('list').value }, (ev) => {
+        if (ev.type === 'items') { plan = ev.items.map((it) => ({ ...it, name: it.query, status: 'pending' })); render(); }
+        else if (ev.type === 'item') { plan[ev.index] = { ...plan[ev.index], ...ev }; render(); }
+        else common(ev);
+      });
+      if (plan.length && plan.every((p) => p.status !== 'working')) { rewriteList(); $('msg').textContent = 'List checked and tidied up.'; }
+    } catch (e) { $('msg').className = 'err'; $('msg').textContent = '✗ ' + e.message; }
+    $('check').disabled = false; render();
+  };
+
+  $('fillbtn').onclick = () => { $('logindlg').showModal(); ($('email').value ? $('pw') : $('email')).focus(); };
+  $('cancel').onclick = () => $('logindlg').close();
+  $('pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('run').click(); });
+  $('run').onclick = async () => {
+    if (!$('email').value.trim() || !$('pw').value) { ($('email').value.trim() ? $('pw') : $('email')).focus(); return; }
+    $('logindlg').close(); $('fillbtn').disabled = true;
+    localStorage.setItem('email', $('email').value.trim());
+    const todo = plan.filter((p) => p.status === 'found').map((p) => ({ qty: p.qty, query: p.name, pick: p.pick, pickDetail: p.pickDetail }));
+    mode = 'fill'; items = []; results = []; render();
+    setTimeout(() => $('summary').scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+    $('run').disabled = true; $('check').disabled = true;
+    $('msg').className = ''; $('msg').textContent = 'Starting… (about 5 seconds per item)'; $('log').textContent = ''; $('logbox').hidden = true;
+    try {
+      await stream('/run', { email: $('email').value.trim(), password: $('pw').value, items: todo }, (ev) => {
+        if (ev.type === 'items') { items = ev.items; results = []; render(); }
+        else if (ev.type === 'item') { results[ev.index] = ev; render(); }
+        else common(ev);
+      });
+    } catch (e) { $('msg').className = 'err'; $('msg').textContent = '✗ ' + e.message; }
+    $('run').disabled = false; $('check').disabled = false; $('fillbtn').disabled = false; $('pw').value = '';
+    // Done: replace Cart with a link to the real Mathem cart (unless login failed / nothing added)
+    if (results.some((r) => r && (r.status === 'added' || r.status === 'had'))) { $('fillbtn').hidden = true; $('gomathem').hidden = false; }
+    // Failed items: offer to edit and run only those
+    const failed = items.map((it, i) => [it, results[i]]).filter(([, r]) => !r || r.status === 'missing' || r.status === 'partial');
+    $('retry').hidden = !failed.length;
+    $('retry').textContent = `✏️ Fix ${failed.length} failed item${failed.length === 1 ? '' : 's'}`;
+    $('retry').onclick = () => {
+      $('list').value = failed.map(([it]) => `${it.qty > 1 ? it.qty + 'x ' : ''}${it.query}`).join('\n');
+      $('listbox').hidden = false; $('aibox').hidden = true; $('retry').hidden = true;
+      $('msg').className = ''; $('msg').textContent = 'Only the failed items are in your list. Edit them, then tap Check prices.';
+      $('list').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('list').focus();
+    };
+  };
+</script>
+</body>
+</html>

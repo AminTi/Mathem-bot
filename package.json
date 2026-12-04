@@ -1,0 +1,13 @@
+{
+  "name": "mathem-bot",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "order": "node bot.js",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "playwright": "^1.49.0"
+  }
+}
